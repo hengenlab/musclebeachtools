@@ -540,7 +540,26 @@ print(neurons[2].quality)
 
 
 
-#### Find quality using xgboost
+#### Find quality using neuronqual (recommended)
+```
+# Needs neuronqual installed:  pip install -e ".[full]"  (see Installation)
+import numpy as np
+import musclebeachtools as mbt
+# Load neurons
+neurons = \
+    np.load('H_2020-04-09_09-11-37_2020-04-10_01-06-37_neurons_group0.npy',
+            allow_pickle=True)
+
+# Find quality — no model file needed, weights ship inside neuronqual.
+# Writes on each neuron: quality (1-4), qual_prob (percent, 4-vector),
+# continuous_quality, p_single, su_confidence
+preds, cluster_idx = mbt.autoqual_nq(neurons)
+```
+
+To review and correct the scores afterwards, use the neuronqual GUI
+(replaces checkqual): `neuronqual-review <block_group0.npy>`
+
+#### Find quality using xgboost (old scorer, kept as fallback)
 ```
 import numpy as np
 import musclebeachtools as mbt

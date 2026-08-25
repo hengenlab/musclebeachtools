@@ -3950,6 +3950,91 @@ def autoqual(neuron_list, model_file,
         return preds, neuron_indices_test
 
 
+def autoqual_nq(neuron_list):
+
+    '''
+    Find automatic quality of neurons with the neuronqual model
+
+    quality_predictions, cluster_idx = autoqual_nq(neuron_list)
+
+    Replacement for autoqual (xgboost). Scores each neuron with the
+    neuronqual CNN ensemble (calibrated confidence, continuous quality
+    score trained to the PI standard). Inference runs on onnxruntime;
+    no model file argument is needed — the trained weights ship inside
+    the neuronqual package.
+
+    Parameters
+    ----------
+    neuron_list : List of neurons from (usually output from ksout)
+
+    Returns
+    -------
+    quality_predictions : quality (1-4) predicted per neuron
+    cluster_idx : cluster ids corresponding to quality_predictions
+
+    Writes on each neuron
+    ---------------------
+    quality : predicted quality 1, 2, 3 or 4 (via set_qual)
+    qual_prob : probabilities of quality 1-4 as percentages,
+        same format as autoqual, np.round(probs * 100, 2)
+    continuous_quality : expected quality on the 1-4 scale
+        (e.g. 2.4 = high two / low three)
+    p_single : probability the cluster is a single unit (1 or 2)
+    su_confidence : calibrated confidence in the single-unit call
+
+    Raises
+    ------
+    ValueError if neuron list is empty
+    ImportError if neuronqual is not installed
+
+    See Also
+    --------
+    autoqual : the old xgboost scorer (vestigial fallback)
+    set_qual : neuron[0].set_qual(qual)
+
+    Examples
+    --------
+    quality_predictions, cluster_idx = autoqual_nq(neuron_list)
+
+    '''
+
+    try:
+        from neuronqual.score import Scorer
+    except ImportError:
+        raise \
+            ImportError('''neuronqual is not installed. Run command :
+    pip install \
+"neuronqual@git+https://github.com/hengenlab/neuronqual_hlab.git"
+    or, inside musclebeachtools : pip install -e ".[full]"''')
+
+    # check neuron_list is not empty
+    if (len(neuron_list) == 0):
+        raise ValueError('Neuron list is empty')
+
+    logger.info('Scoring %d neurons with neuronqual', len(neuron_list))
+    scorer = Scorer()
+
+    neuron_qual = np.zeros((len(neuron_list)), dtype='int8')
+    neuron_indices = np.zeros((len(neuron_list)), dtype='int16')
+
+    for idx, i in enumerate(neuron_list):
+        neuron_indices[idx] = i.clust_idx
+        r = scorer.score_neuron(i)
+        neuron_qual[idx] = r['quality']
+
+        i.set_qual(int(r['quality']))
+        # set_qual one-hots qual_prob, so the model's real probability
+        # vector must land after it, in the old autoqual percent format
+        i.qual_prob = np.round(np.asarray(r['probs']) * 100, 2)
+        i.continuous_quality = r['continuous_quality']
+        i.p_single = r['p_single']
+        i.su_confidence = r['su_confidence']
+        logger.debug('Unit %d quality %d continuous %.2f',
+                     i.clust_idx, i.quality, i.continuous_quality)
+
+    return neuron_qual, neuron_indices
+
+
 def check_sametetrode_neurons(channel1, channel2,
                               ch_grp_size=4,
                               lverbose=1):
