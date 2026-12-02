@@ -175,6 +175,12 @@ def ms5out(sorted_data, noflylist, rec_time,
                                 print("mean amps ", unit_idx,
                                       " ", tmp_mean_amps,
                                       flush=True)
+                            print(f"DEBUG wf_e: unit_idx {unit_idx}")
+                            print(f"DEBUG wf_e: unit {unit}")
+                            print(f"len wf_b[unit_idx] {len(wf_b[unit_idx])}")
+                            print(f"len wf_e[unit_idx] {len(wf_e[unit_idx])}")
+                            print(f"sh wf_b[unit_idx] {wf_b[unit_idx].shape}")
+                            print(f"sh wf_e[unit_idx] {wf_e[unit_idx].shape}")
                             if ((wf_b is not None) and (wf_e is not None)):
                                 n.append(mb.Neuron(sp_c, sp_t, qual, mwf,
                                          mwfs, [max_channel],
